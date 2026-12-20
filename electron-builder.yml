@@ -1,0 +1,34 @@
+appId: com.pianofall.app
+productName: PianoFall
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+publish:
+  provider: github
+  owner: DeKo777
+  repo: pianofall
+mac:
+  category: public.app-category.music
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+linux:
+  category: Audio;Music;Education
+  target:
+    - target: AppImage
+      arch:
+        - x64
