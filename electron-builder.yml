@@ -10,6 +10,7 @@ publish:
   provider: github
   owner: DeKo777
   repo: pianofall
+  releaseType: release
 mac:
   category: public.app-category.music
   target:
