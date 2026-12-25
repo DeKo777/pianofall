@@ -15,6 +15,8 @@ interface StatusFooterProps {
   baseOctaveMidi: number
   practiceMode: PracticeMode
   hitNotes: number
+  mistakeNotes: number
+  accuracy: number
   totalPracticeNotes: number
   bpm: number
   locale: Locale
@@ -36,6 +38,8 @@ export function StatusFooter({
   baseOctaveMidi,
   practiceMode,
   hitNotes,
+  mistakeNotes,
+  accuracy,
   totalPracticeNotes,
   bpm,
   locale,
@@ -54,7 +58,7 @@ export function StatusFooter({
         <div className="midi-pill">
           <span className={`midi-dot ${connected ? 'connected' : ''}`} />
           {connected ? (
-            <span style={{ color: '#e2e8f0' }}>
+            <span style={{ color: 'var(--text)' }}>
               MIDI: {midiDevices.map((d) => d.name).join(', ')}
             </span>
           ) : midiSupported ? (
@@ -115,9 +119,13 @@ export function StatusFooter({
       </div>
 
       <div className="status-right">
-        {practiceMode !== 'watch' && (
-          <span style={{ color: '#e2e8f0', fontWeight: 600 }}>
-            {t.notesScore(hitNotes, totalPracticeNotes)}
+        {practiceMode !== 'watch' && practiceMode !== 'freeplay' && (
+          <span className="footer-score-pill">
+            <span className="score-hit">{t.notesScore(hitNotes, totalPracticeNotes)}</span>
+            <span className={mistakeNotes > 0 ? 'score-err' : ''}>
+              {t.mistakesShort(mistakeNotes)}
+            </span>
+            <span className="score-acc">{accuracy}%</span>
           </span>
         )}
         <span>{bpm} BPM</span>

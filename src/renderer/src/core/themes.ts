@@ -31,9 +31,43 @@ export interface PianoTheme {
   hitLineColor: string
   labelOnNote: string
   isLight: boolean
+  sakuraPetals?: boolean
 }
 
 export const PIANO_THEMES: Record<PianoThemeId, PianoTheme> = {
+  april_lie: {
+    id: 'april_lie',
+    name: 'Твоя апрельская ложь',
+    description: 'Весенняя сакура, апрельское небо и тёплый солнечный свет',
+    bgTop: '#fff4f8',
+    bgBottom: '#eaf3ff',
+    laneBlack: 'rgba(131, 88, 128, 0.065)',
+    octaveLine: 'rgba(147, 112, 160, 0.17)',
+    beatLine: 'rgba(147, 112, 160, 0.08)',
+    measureLine: 'rgba(147, 112, 160, 0.2)',
+    rightWhite: '#f472b6',
+    rightWhiteBorder: '#fbcfe8',
+    rightBlack: '#db2777',
+    rightBlackBorder: '#f9a8d4',
+    leftWhite: '#38bdf8',
+    leftWhiteBorder: '#bae6fd',
+    leftBlack: '#0284c7',
+    leftBlackBorder: '#7dd3fc',
+    userActive: '#fbbf24',
+    userActiveDark: '#d97706',
+    waitGlow: '#e11d48',
+    whiteKeyTop: '#ffffff',
+    whiteKeyBottom: '#fdf4f7',
+    whiteKeyBorder: '#d8c8d6',
+    blackKeyTop: '#262335',
+    blackKeyBottom: '#14121f',
+    feltColor: '#ec4899',
+    keyboardRail: '#e8d9e6',
+    hitLineColor: 'rgba(244, 114, 182, 0.42)',
+    labelOnNote: 'rgba(30, 20, 38, 0.92)',
+    isLight: true,
+    sakuraPetals: true
+  },
   neon: {
     id: 'neon',
     name: 'Ночная студия',

@@ -1,9 +1,9 @@
 {
   "name": "pianofall",
-  "version": "0.1.0",
-  "description": "Cross-platform Synthesia-style MIDI piano learning app",
+  "version": "0.2.0",
+  "description": "Chelsea — cross-platform MIDI piano learning & practice studio",
   "main": "./out/main/index.js",
-  "author": "",
+  "author": "DeKo777",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",

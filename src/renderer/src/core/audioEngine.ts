@@ -20,13 +20,17 @@ interface FallbackVoice {
   startedAt: number
 }
 
+interface SampledNoteStopFn {
+  (time?: number): void
+}
+
 interface SampledInstrumentHandle {
   start: (event: {
     note: number
     velocity?: number
     duration?: number
     stopId?: string | number
-  }) => unknown
+  }) => SampledNoteStopFn | unknown
   stop: (target?: { stopId?: string | number }) => void
   load: Promise<unknown>
   disconnect?: () => void
@@ -34,6 +38,7 @@ interface SampledInstrumentHandle {
 
 interface ActiveSampledNote {
   stopId: string
+  stopHandle?: SampledNoteStopFn
   instrument: SampledInstrumentHandle
   midi: number
   source: 'user' | 'song'
@@ -353,15 +358,26 @@ export class PianoAudioEngine {
       const stopId = `${voiceKey}:${performance.now()}`
       const velMidi = Math.max(12, Math.min(127, Math.round(velocity * 127)))
 
-      sampledInst.start({
+      const startParams: {
+        note: number
+        velocity: number
+        duration?: number
+        stopId: string
+      } = {
         note: midi,
         velocity: velMidi,
-        duration: autoReleaseSeconds,
         stopId
-      })
+      }
+      if (autoReleaseSeconds !== undefined) {
+        startParams.duration = autoReleaseSeconds
+      }
+
+      const maybeHandle = sampledInst.start(startParams)
+      const stopHandle = typeof maybeHandle === 'function' ? (maybeHandle as SampledNoteStopFn) : undefined
 
       const entry: ActiveSampledNote = {
         stopId,
+        stopHandle,
         instrument: sampledInst,
         midi,
         source,
@@ -390,7 +406,11 @@ export class PianoAudioEngine {
       if (source === 'user' && this.sustainActive) {
         sampled.released = true
       } else {
-        sampled.instrument.stop({ stopId: sampled.stopId })
+        if (sampled.stopHandle) {
+          sampled.stopHandle()
+        } else {
+          sampled.instrument.stop({ stopId: sampled.stopId })
+        }
         this.sampledVoices.delete(voiceKey)
       }
     }
@@ -402,6 +422,26 @@ export class PianoAudioEngine {
       } else {
         fallback.stop(0.24)
         this.fallbackVoices.delete(voiceKey)
+      }
+    }
+  }
+
+  releaseAllUserVoices(): void {
+    this.sustainActive = false
+    for (const [key, voice] of this.fallbackVoices.entries()) {
+      if (voice.source === 'user') {
+        voice.stop(0.12)
+        this.fallbackVoices.delete(key)
+      }
+    }
+    for (const [key, voice] of this.sampledVoices.entries()) {
+      if (voice.source === 'user') {
+        if (voice.stopHandle) {
+          voice.stopHandle()
+        } else {
+          voice.instrument.stop({ stopId: voice.stopId })
+        }
+        this.sampledVoices.delete(key)
       }
     }
   }

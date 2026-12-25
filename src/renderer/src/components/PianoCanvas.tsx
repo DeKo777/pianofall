@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { Eye, Lock, Pause, Play } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { TranslationStrings } from '../core/i18n'
 import { hitTestKey, midiToNoteName } from '../core/musicTheory'
@@ -10,7 +10,10 @@ interface PianoCanvasProps {
   engine: PlaybackEngine
   song: Song
   isPlaying: boolean
+  isFreePlay: boolean
   showLabels: boolean
+  showNowPlaying: boolean
+  focusMode: boolean
   lookAheadSeconds: number
   themeId: PianoThemeId
   keyRange: KeyRange
@@ -19,13 +22,18 @@ interface PianoCanvasProps {
   t: TranslationStrings
   onSnapshot: (snapshot: PlaybackSnapshot) => void
   onRequestCalibration: () => void
+  onTogglePlay: () => void
+  onExitFocusMode: () => void
 }
 
 export function PianoCanvas({
   engine,
   song,
   isPlaying,
+  isFreePlay,
   showLabels,
+  showNowPlaying,
+  focusMode,
   lookAheadSeconds,
   themeId,
   keyRange,
@@ -33,7 +41,9 @@ export function PianoCanvas({
   waitingMidis,
   t,
   onSnapshot,
-  onRequestCalibration
+  onRequestCalibration,
+  onTogglePlay,
+  onExitFocusMode
 }: PianoCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -152,8 +162,8 @@ export function PianoCanvas({
         onPointerCancel={handlePointerUp}
       />
 
-      {isPlaying && (
-        <div className="now-playing-badge">
+      {isPlaying && !isFreePlay && showNowPlaying && (
+        <div className={`now-playing-badge ${focusMode ? 'focus-offset' : ''}`}>
           <div className="eq-bars" aria-hidden="true">
             <span />
             <span />
@@ -169,7 +179,30 @@ export function PianoCanvas({
         </div>
       )}
 
-      {!isCalibrated && (
+      {isFreePlay && !focusMode && (
+        <div className="now-playing-badge">
+          <div className="now-playing-text">
+            <span className="now-playing-label">{t.freePlayBanner}</span>
+            <span className="now-playing-composer"> · {t.freePlayHint}</span>
+          </div>
+        </div>
+      )}
+
+      {focusMode && (
+        <div className="focus-floating-bar">
+          {!isFreePlay && (
+            <button className="btn btn-primary btn-sm" onClick={onTogglePlay} title={t.playPauseTitle}>
+              {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+          )}
+          <button className="btn btn-sm" onClick={onExitFocusMode} title={t.focusModeTitle}>
+            <Eye size={13} />
+            <span>{t.exitFocusMode}</span>
+          </button>
+        </div>
+      )}
+
+      {!isCalibrated && !focusMode && (
         <div className="calibration-prompt-banner">
           <Lock size={14} />
           <span>{t.calibrationPrompt}</span>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { SUPPORTED_LOCALES, type Locale, type TranslationStrings } from '../core/i18n'
+import type { MidiActivityEvent } from '../core/midiInput'
 import { formatTime, getKeyCount, midiToNoteName } from '../core/musicTheory'
 import { PIANO_SOUND_LIST, PIANO_THEME_LIST } from '../core/themes'
 import type {
@@ -29,6 +30,7 @@ import type {
   PianoThemeId,
   Song,
   SoundLoadStatus,
+  UiVisibilityConfig,
   UpdateState
 } from '../core/types'
 
@@ -42,6 +44,8 @@ interface MenuModalProps {
   songs: Song[]
   currentSongId: string
   themeId: PianoThemeId
+  showLabels: boolean
+  uiConfig: UiVisibilityConfig
   soundId: PianoSoundId
   soundLoadStatus: SoundLoadStatus
   reverbMix: number
@@ -54,6 +58,7 @@ interface MenuModalProps {
   isCalibrated: boolean
   midiInputs: MidiDeviceInfo[]
   midiOutputs: MidiDeviceInfo[]
+  lastMidiActivity: MidiActivityEvent | null
   isRefreshingMidi: boolean
   midiRefreshNotice: string | null
   updateState: UpdateState
@@ -66,6 +71,9 @@ interface MenuModalProps {
   onSelectSongAndPlay: (songId: string) => void
   onOpenMidiFile: () => void
   onSelectTheme: (themeId: PianoThemeId) => void
+  onToggleLabels: () => void
+  onToggleUiElement: (key: keyof UiVisibilityConfig) => void
+  onApplyUiPreset: (preset: 'clean' | 'full') => void
   onSelectSound: (soundId: PianoSoundId) => void
   onChangeReverbMix: (mix: number) => void
   onSelectAudioOutput: (deviceId: string) => void
@@ -88,6 +96,8 @@ export function MenuModal({
   songs,
   currentSongId,
   themeId,
+  showLabels,
+  uiConfig,
   soundId,
   soundLoadStatus,
   reverbMix,
@@ -100,6 +110,7 @@ export function MenuModal({
   isCalibrated,
   midiInputs,
   midiOutputs,
+  lastMidiActivity,
   isRefreshingMidi,
   midiRefreshNotice,
   updateState,
@@ -112,6 +123,9 @@ export function MenuModal({
   onSelectSongAndPlay,
   onOpenMidiFile,
   onSelectTheme,
+  onToggleLabels,
+  onToggleUiElement,
+  onApplyUiPreset,
   onSelectSound,
   onChangeReverbMix,
   onSelectAudioOutput,
@@ -147,7 +161,7 @@ export function MenuModal({
           <div className="menu-brand">
             <span className="brand-dot" />
             <div>
-              <div className="menu-brand-title">PianoFall</div>
+              <div className="menu-brand-title">Chelsea</div>
               <div className="menu-brand-sub">
                 {t.mainMenu} · v{updateState.currentVersion}
               </div>
@@ -592,6 +606,86 @@ export function MenuModal({
                     )
                   })}
                 </div>
+
+                <div className="settings-box" style={{ marginTop: 10 }}>
+                  <div className="settings-box-header">
+                    <div>
+                      <h3>{t.uiVisibilityTitle}</h3>
+                      <p className="section-hint">{t.uiVisibilityHint}</p>
+                    </div>
+                    <div className="inline-actions">
+                      <button className="btn btn-sm" onClick={() => onApplyUiPreset('clean')}>
+                        {t.uiPresetClean}
+                      </button>
+                      <button className="btn btn-sm" onClick={() => onApplyUiPreset('full')}>
+                        {t.uiPresetFull}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="ui-toggles-grid">
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input type="checkbox" checked={showLabels} onChange={onToggleLabels} />
+                      <span className="toggle-title">{t.noteLabelsTitle}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showPracticeControls}
+                        onChange={() => onToggleUiElement('showPracticeControls')}
+                      />
+                      <span className="toggle-title">{t.togglePracticeControls}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showMetronome}
+                        onChange={() => onToggleUiElement('showMetronome')}
+                      />
+                      <span className="toggle-title">{t.toggleMetronomeBar}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showSoundButton}
+                        onChange={() => onToggleUiElement('showSoundButton')}
+                      />
+                      <span className="toggle-title">{t.toggleSoundBar}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showLoopControls}
+                        onChange={() => onToggleUiElement('showLoopControls')}
+                      />
+                      <span className="toggle-title">{t.toggleLoopControls}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showSpeedControl}
+                        onChange={() => onToggleUiElement('showSpeedControl')}
+                      />
+                      <span className="toggle-title">{t.toggleSpeedControl}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showNowPlaying}
+                        onChange={() => onToggleUiElement('showNowPlaying')}
+                      />
+                      <span className="toggle-title">{t.toggleNowPlaying}</span>
+                    </label>
+                    <label className="toggle-row" style={{ alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={uiConfig.showStatusFooter}
+                        onChange={() => onToggleUiElement('showStatusFooter')}
+                      />
+                      <span className="toggle-title">{t.toggleStatusFooter}</span>
+                    </label>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -634,6 +728,15 @@ export function MenuModal({
 
                   {midiRefreshNotice && (
                     <div className="midi-refresh-notice">{midiRefreshNotice}</div>
+                  )}
+
+                  {lastMidiActivity && (
+                    <div className="midi-refresh-notice" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className="pill-badge midi">
+                        MIDI IN: {lastMidiActivity.noteName} (MIDI {lastMidiActivity.midi} · vel {lastMidiActivity.velocity})
+                      </span>
+                      <span className="section-hint">{lastMidiActivity.deviceName}</span>
+                    </div>
                   )}
                 </div>
 
@@ -758,6 +861,7 @@ export function MenuModal({
                     <div><kbd>←</kbd> / <kbd>→</kbd> — {t.shortcutArrows}</div>
                     <div><kbd>Backspace</kbd> — {t.shortcutBackspace}</div>
                     <div><kbd>Esc</kbd> — {t.shortcutEsc}</div>
+                    <div><kbd>F</kbd> — {t.shortcutFocus}</div>
                     <div><kbd>Z–M</kbd> / <kbd>Q–P</kbd> — {t.shortcutMacKeys}</div>
                     <div><kbd>[</kbd> / <kbd>]</kbd> — {t.shortcutOctave}</div>
                   </div>

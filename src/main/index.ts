@@ -1,18 +1,42 @@
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, session } from 'electron'
+import { existsSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { basename, join } from 'path'
 import { setupUpdater } from './updater'
 
+// Allow Web Audio to start immediately on hardware MIDI input without requiring a prior mouse click
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    join(__dirname, '../../build/icon.png'),
+    join(app.getAppPath(), 'build/icon.png'),
+    join(process.resourcesPath, 'build/icon.png')
+  ]
+  return candidates.find((p) => existsSync(p))
+}
+
 function createWindow(): void {
   const isMac = process.platform === 'darwin'
+  const iconPath = resolveAppIconPath()
+  app.setName('Chelsea')
+
+  if (isMac && iconPath && app.dock) {
+    try {
+      app.dock.setIcon(nativeImage.createFromPath(iconPath))
+    } catch {
+      // Ignore dock icon failures
+    }
+  }
 
   const mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
-    minWidth: 960,
-    minHeight: 620,
-    backgroundColor: '#0b0f17',
-    title: 'PianoFall',
+    minWidth: 920,
+    minHeight: 600,
+    backgroundColor: '#fff4f8',
+    title: 'Chelsea',
+    icon: iconPath,
     show: false,
     ...(isMac
       ? {
@@ -42,7 +66,6 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  // Allow Web MIDI API (with & without SysEx) across macOS, Windows, Linux
   session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
     if (permission === 'midi' || permission === 'midiSysex') {
       return true
@@ -89,8 +112,7 @@ app.whenReady().then(() => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      setupUpdater()
-  createWindow()
+      createWindow()
     }
   })
 })

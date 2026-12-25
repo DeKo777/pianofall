@@ -1,8 +1,44 @@
 export type Hand = 'left' | 'right'
 
-export type PracticeMode = 'watch' | 'right' | 'left' | 'both'
+export type PracticeMode = 'watch' | 'right' | 'left' | 'both' | 'freeplay'
 
-export type PianoThemeId = 'neon' | 'synthesia' | 'grand' | 'cyberpunk' | 'light'
+export interface FreePlayNote {
+  id: number
+  midi: number
+  hand: Hand
+  velocity: number
+  startedAtMs: number
+  endedAtMs: number | null
+}
+
+export type PerformanceGrade = 'S' | 'A' | 'B' | 'C' | 'D'
+
+export interface PracticeResult {
+  songTitle: string
+  songComposer: string
+  practiceMode: PracticeMode
+  speed: number
+  hitNotes: number
+  mistakeNotes: number
+  missedNotes: number
+  totalPracticeNotes: number
+  bestStreak: number
+  accuracy: number
+  grade: PerformanceGrade
+  stars: 1 | 2 | 3
+}
+
+export type PianoThemeId = 'april_lie' | 'neon' | 'synthesia' | 'grand' | 'cyberpunk' | 'light'
+
+export interface UiVisibilityConfig {
+  showPracticeControls: boolean
+  showMetronome: boolean
+  showSoundButton: boolean
+  showLoopControls: boolean
+  showSpeedControl: boolean
+  showNowPlaying: boolean
+  showStatusFooter: boolean
+}
 
 export type PianoSoundId =
   | 'steinway_grand'

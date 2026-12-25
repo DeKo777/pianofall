@@ -141,7 +141,7 @@ export function setupUpdater(): void {
         {
           headers: {
             Accept: 'application/vnd.github+json',
-            'User-Agent': 'PianoFall-Updater'
+            'User-Agent': 'Chelsea-Updater'
           }
         }
       )

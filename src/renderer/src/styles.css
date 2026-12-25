@@ -1514,3 +1514,423 @@ kbd {
   color: var(--text-muted);
   padding-left: 2px;
 }
+
+/* Focus Mode Floating Bar */
+.focus-floating-bar {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(10, 16, 28, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.now-playing-badge.focus-offset {
+  left: 84px;
+}
+
+.ui-toggles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+/* ========================================================
+   "Your Lie in April" Sakura & April Sky Adaptive Chrome
+   ======================================================== */
+.app-shell[data-theme='april_lie'] {
+  color-scheme: light;
+  --bg-app: #fff4f8;
+  --bg-bar: #fff8fb;
+  --bg-surface: #fceef4;
+  --bg-surface-hover: #f8dfeb;
+  --border: rgba(190, 120, 158, 0.24);
+  --text: #2a1f33;
+  --text-muted: #78607e;
+  --accent-blue: #0ea5e9;
+  --accent-green: #ec4899;
+  --accent-amber: #f59e0b;
+  --accent-rose: #e11d48;
+  color: var(--text);
+}
+
+.app-shell[data-theme='april_lie'] .top-bar,
+.app-shell[data-theme='april_lie'] .transport-bar {
+  background: rgba(255, 248, 251, 0.94);
+  border-color: rgba(219, 152, 188, 0.32);
+}
+
+.app-shell[data-theme='april_lie'] .status-footer {
+  background: #f8edf4;
+  border-top-color: rgba(219, 152, 188, 0.28);
+  color: #6b5472;
+}
+
+.app-shell[data-theme='april_lie'] .btn-primary {
+  background: linear-gradient(135deg, #ec4899, #38bdf8);
+  border-color: rgba(236, 72, 153, 0.35);
+  color: #ffffff;
+}
+
+.app-shell[data-theme='april_lie'] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f472b6, #0ea5e9);
+}
+
+.app-shell[data-theme='april_lie'] .btn-menu {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(236, 72, 153, 0.35);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .btn-menu:hover:not(:disabled) {
+  background: rgba(244, 114, 182, 0.24);
+}
+
+.app-shell[data-theme='april_lie'] .segmented {
+  background: rgba(236, 200, 220, 0.26);
+  border-color: rgba(219, 152, 188, 0.32);
+}
+
+.app-shell[data-theme='april_lie'] .segmented button.active {
+  background: #ffffff;
+  color: #2a1f33;
+  box-shadow: 0 1px 4px rgba(157, 23, 77, 0.14);
+}
+
+.app-shell[data-theme='april_lie'] .segmented button.active-right {
+  background: rgba(244, 114, 182, 0.24);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .segmented button.active-left {
+  background: rgba(56, 189, 248, 0.24);
+  color: #0369a1;
+}
+
+.app-shell[data-theme='april_lie'] .btn-active-rose {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(225, 29, 72, 0.45);
+  color: #9f1239;
+}
+
+.app-shell[data-theme='april_lie'] .btn-active-green {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(14, 165, 233, 0.45);
+  color: #0369a1;
+}
+
+.app-shell[data-theme='april_lie'] .metronome-split.active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.48);
+}
+
+.app-shell[data-theme='april_lie'] .metronome-split.active .metronome-main-btn,
+.app-shell[data-theme='april_lie'] .metronome-split.active .metronome-caret-btn {
+  color: #92400e;
+}
+
+.app-shell[data-theme='april_lie'] .timeline-progress {
+  background: linear-gradient(90deg, #f472b6, #38bdf8);
+}
+
+.app-shell[data-theme='april_lie'] .timeline-thumb {
+  background: #ffffff;
+  border: 2px solid #ec4899;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.45);
+}
+
+.app-shell[data-theme='april_lie'] .now-playing-badge,
+.app-shell[data-theme='april_lie'] .focus-floating-bar,
+.app-shell[data-theme='april_lie'] .calibration-prompt-banner,
+.app-shell[data-theme='april_lie'] .wait-banner {
+  background: rgba(255, 249, 252, 0.88);
+  border-color: rgba(236, 72, 153, 0.42);
+  color: #2a1f33;
+  box-shadow: 0 8px 24px rgba(157, 23, 77, 0.12);
+}
+
+.app-shell[data-theme='april_lie'] .now-playing-label {
+  color: #db2777;
+}
+
+.app-shell[data-theme='april_lie'] .eq-bars span {
+  background: linear-gradient(180deg, #ec4899, #38bdf8);
+}
+
+.app-shell[data-theme='april_lie'] .footer-action-btn.warn {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(217, 119, 6, 0.45);
+  color: #92400e;
+}
+
+.app-shell[data-theme='april_lie'] .lang-btn.active {
+  background: rgba(236, 72, 153, 0.16);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .modal-backdrop {
+  background: rgba(42, 24, 48, 0.42);
+}
+
+.app-shell[data-theme='april_lie'] .modal-card,
+.app-shell[data-theme='april_lie'] .metronome-popover {
+  background: #fffafc;
+  border-color: rgba(219, 152, 188, 0.42);
+  color: #2a1f33;
+  box-shadow: 0 24px 64px rgba(76, 29, 61, 0.22);
+}
+
+.app-shell[data-theme='april_lie'] .menu-sidebar {
+  background: #fdf2f8;
+  border-right-color: rgba(219, 152, 188, 0.34);
+}
+
+.app-shell[data-theme='april_lie'] .menu-brand-title,
+.app-shell[data-theme='april_lie'] .song-card-title,
+.app-shell[data-theme='april_lie'] .theme-card-name,
+.app-shell[data-theme='april_lie'] .settings-box h3,
+.app-shell[data-theme='april_lie'] .toggle-title,
+.app-shell[data-theme='april_lie'] .subsection-title,
+.app-shell[data-theme='april_lie'] .shortcut-list {
+  color: #2a1f33;
+}
+
+.app-shell[data-theme='april_lie'] .menu-nav-item.active {
+  background: rgba(244, 114, 182, 0.18);
+  border-color: rgba(236, 72, 153, 0.38);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .output-device-row,
+.app-shell[data-theme='april_lie'] .midi-device-row,
+.app-shell[data-theme='april_lie'] .midi-banner {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.app-shell[data-theme='april_lie'] .output-device-row.active {
+  background: rgba(240, 249, 255, 0.9);
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+.app-shell[data-theme='april_lie'] kbd {
+  background: #fceef4;
+  border-color: rgba(219, 152, 188, 0.5);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .cal-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: #065f46;
+}
+
+.app-shell[data-theme='april_lie'] .cal-error {
+  background: rgba(225, 29, 72, 0.1);
+  color: #9f1239;
+}
+
+.app-shell[data-theme='april_lie'] .pill-badge {
+  background: rgba(244, 114, 182, 0.16);
+  border-color: rgba(236, 72, 153, 0.3);
+  color: #9d174d;
+}
+
+.app-shell[data-theme='april_lie'] .pill-badge.midi {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(14, 165, 233, 0.32);
+  color: #0369a1;
+}
+
+.segmented button.active-free {
+  background: rgba(244, 114, 182, 0.24);
+  color: #fbcfe8;
+}
+
+.app-shell[data-theme='april_lie'] .segmented button.active-free {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.26), rgba(56, 189, 248, 0.24));
+  color: #831843;
+}
+
+/* Live Score Pill in Footer */
+.footer-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.score-hit {
+  color: #10b981;
+}
+
+.score-err {
+  color: #f43f5e;
+}
+
+.score-acc {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent-blue);
+}
+
+/* End-of-Song Results Modal */
+.results-card {
+  width: min(540px, 92vw);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.results-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.grade-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 800;
+  flex-shrink: 0;
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.grade-s {
+  background: linear-gradient(135deg, #f59e0b, #ec4899);
+}
+
+.grade-a {
+  background: linear-gradient(135deg, #10b981, #0ea5e9);
+}
+
+.grade-b {
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+}
+
+.grade-c {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+}
+
+.grade-d {
+  background: linear-gradient(135deg, #64748b, #475569);
+}
+
+.results-hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.results-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.star-filled {
+  color: #fbbf24;
+}
+
+.star-empty {
+  color: rgba(148, 163, 184, 0.35);
+}
+
+.results-accuracy-big {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.results-accuracy-big span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.results-message {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.results-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.results-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ec4899, #38bdf8);
+  transition: width 0.4s ease;
+}
+
+.results-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-box {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.stat-box.good .stat-box-head {
+  color: #10b981;
+}
+
+.stat-box.bad .stat-box-head {
+  color: #f43f5e;
+}
+
+.stat-box.warn .stat-box-head {
+  color: #f59e0b;
+}
+
+.stat-box-value {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-box-value small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}

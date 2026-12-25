@@ -3,6 +3,7 @@ import { CalibrationModal } from './components/CalibrationModal'
 import { MenuModal, type MenuTab } from './components/MenuModal'
 import { MetronomePopover } from './components/MetronomePopover'
 import { PianoCanvas } from './components/PianoCanvas'
+import { ResultsModal } from './components/ResultsModal'
 import { StatusFooter } from './components/StatusFooter'
 import { TimelineBar } from './components/TimelineBar'
 import { TopBar } from './components/TopBar'
@@ -14,7 +15,7 @@ import {
   TRANSLATIONS,
   type Locale
 } from './core/i18n'
-import { WebMidiInputManager } from './core/midiInput'
+import { WebMidiInputManager, type MidiActivityEvent } from './core/midiInput'
 import { parseMidiData } from './core/midiParser'
 import {
   DEFAULT_KEY_RANGE,
@@ -36,14 +37,16 @@ import type {
   PianoSoundId,
   PianoThemeId,
   PracticeMode,
+  PracticeResult,
   Song,
   SoundLoadStatus,
+  UiVisibilityConfig,
   UpdateState
 } from './core/types'
 
 const STORAGE_KEYS = {
   locale: 'pianofall:locale',
-  theme: 'pianofall:theme',
+  theme: 'pianofall:theme:v2',
   sound: 'pianofall:sound',
   reverb: 'pianofall:reverb',
   range: 'pianofall:keyRange',
@@ -52,8 +55,30 @@ const STORAGE_KEYS = {
   midiRoles: 'pianofall:midiOutputRoles',
   splitChannels: 'pianofall:splitMidiChannels',
   metroVolume: 'pianofall:metroVolume',
-  metroSound: 'pianofall:metroSound'
+  metroSound: 'pianofall:metroSound',
+  uiConfig: 'pianofall:uiConfig'
 } as const
+
+const DEFAULT_UI_CONFIG: UiVisibilityConfig = {
+  showPracticeControls: true,
+  showMetronome: true,
+  showSoundButton: true,
+  showLoopControls: false,
+  showSpeedControl: true,
+  showNowPlaying: true,
+  showStatusFooter: true
+}
+
+function loadSavedUiConfig(): UiVisibilityConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.uiConfig)
+    if (!raw) return { ...DEFAULT_UI_CONFIG }
+    const parsed = JSON.parse(raw) as Partial<UiVisibilityConfig>
+    return { ...DEFAULT_UI_CONFIG, ...parsed }
+  } catch {
+    return { ...DEFAULT_UI_CONFIG }
+  }
+}
 
 function loadInitialLocale(): Locale {
   const saved = resolveLocaleFromTag(localStorage.getItem(STORAGE_KEYS.locale))
@@ -64,6 +89,7 @@ function loadInitialLocale(): Locale {
 function loadSavedTheme(): PianoThemeId {
   const val = localStorage.getItem(STORAGE_KEYS.theme)
   if (
+    val === 'april_lie' ||
     val === 'neon' ||
     val === 'synthesia' ||
     val === 'grand' ||
@@ -72,7 +98,7 @@ function loadSavedTheme(): PianoThemeId {
   ) {
     return val
   }
-  return 'neon'
+  return 'april_lie'
 }
 
 function loadSavedSound(): PianoSoundId {
@@ -210,8 +236,10 @@ export function App() {
   const [metronomeCountIn, setMetronomeCountIn] = useState(true)
   const [metronomeActiveBeat, setMetronomeActiveBeat] = useState<number>(-1)
 
-  // Visual theme & sampled grand piano sound
+  // Visual theme, UI visibility & sampled grand piano sound
   const [themeId, setThemeId] = useState<PianoThemeId>(loadSavedTheme)
+  const [uiConfig, setUiConfig] = useState<UiVisibilityConfig>(loadSavedUiConfig)
+  const [focusMode, setFocusMode] = useState(false)
   const [soundId, setSoundId] = useState<PianoSoundId>(loadSavedSound)
   const [soundLoadStatus, setSoundLoadStatus] = useState<SoundLoadStatus>({
     soundId: loadSavedSound(),
@@ -253,12 +281,16 @@ export function App() {
   // MIDI devices
   const [midiInputs, setMidiInputs] = useState<MidiDeviceInfo[]>([])
   const [midiOutputs, setMidiOutputs] = useState<MidiDeviceInfo[]>([])
+  const [lastMidiActivity, setLastMidiActivity] = useState<MidiActivityEvent | null>(null)
   const [midiSupported, setMidiSupported] = useState(true)
   const [isRefreshingMidi, setIsRefreshingMidi] = useState(false)
   const [midiRefreshNotice, setMidiRefreshNotice] = useState<string | null>(null)
+  const lastCalPressTimeRef = useRef<number>(0)
 
   const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [practiceResult, setPracticeResult] = useState<PracticeResult | null>(null)
+  const [pendingSongAction, setPendingSongAction] = useState<(() => void) | null>(null)
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(() => engine.getSnapshot())
   const [updateState, setUpdateState] = useState<UpdateState>({
     status: 'idle',
@@ -319,13 +351,18 @@ export function App() {
     }
   }, [engine, metronomeCountIn, metronomeEnabled])
 
-  // Receive visual beat pulses when song is playing
+  // Receive visual beat pulses and practice completion results
   useEffect(() => {
     engine.onMetronomeBeat = (beatInMeasure) => {
       setMetronomeActiveBeat(beatInMeasure)
     }
+    engine.onPracticeComplete = (result) => {
+      setPracticeResult(result)
+      setSnapshot(engine.getSnapshot())
+    }
     return () => {
       engine.onMetronomeBeat = undefined
+      engine.onPracticeComplete = undefined
     }
   }, [engine])
 
@@ -358,6 +395,10 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.theme, themeId)
   }, [themeId])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.uiConfig, JSON.stringify(uiConfig))
+  }, [uiConfig])
 
   useEffect(() => {
     engine.setKeyRange(keyRange)
@@ -494,6 +535,10 @@ export function App() {
 
   const handleCalibrationKeyPress = useCallback(
     (midi: number) => {
+      const now = performance.now()
+      if (now - lastCalPressTimeRef.current < 140) return
+      lastCalPressTimeRef.current = now
+
       if (calFirstMidiRef.current === null) {
         setCalFirstMidi(midi)
         setCalSecondMidi(null)
@@ -566,6 +611,14 @@ export function App() {
           }
         }
       },
+      onAllNotesOff: () => {
+        engine.clearUserNotes()
+      },
+      onActivity: (event) => {
+        if (event.type === 'on') {
+          setLastMidiActivity(event)
+        }
+      },
       onDevicesChange: (inputs, outputs) => {
         setMidiInputs(inputs)
         setMidiOutputs(outputs)
@@ -575,11 +628,18 @@ export function App() {
     setMidiSupported(midiManager.isSupported())
     void midiManager.init()
 
+    const handleBlur = () => {
+      engine.clearUserNotes()
+      heldKeysRef.current.clear()
+    }
+    window.addEventListener('blur', handleBlur)
+
     return () => {
+      window.removeEventListener('blur', handleBlur)
       midiManager.dispose()
       midiManagerRef.current = null
     }
-  }, [audio, handleIncomingUserNoteOff, handleIncomingUserNoteOn])
+  }, [audio, engine, handleIncomingUserNoteOff, handleIncomingUserNoteOn])
 
   const handleRefreshMidi = useCallback(async () => {
     const manager = midiManagerRef.current
@@ -633,16 +693,40 @@ export function App() {
     [engine]
   )
 
-  const handleOpenMidi = useCallback(async () => {
-    if (window.electronAPI?.openMidiDialog) {
-      const file = await window.electronAPI.openMidiDialog()
-      if (file) {
-        loadMidiBuffer(file.data, file.name)
+  const hasActivePracticeProgress = useCallback(() => {
+    if (practiceMode === 'watch' || practiceMode === 'freeplay') return false
+    const snap = engine.getSnapshot()
+    return snap.hitNotes > 0 || snap.mistakeNotes > 0 || snap.missedNotes > 0
+  }, [engine, practiceMode])
+
+  const runWithProgressConfirm = useCallback(
+    (action: () => void) => {
+      if (hasActivePracticeProgress()) {
+        engine.pause()
+        setSnapshot(engine.getSnapshot())
+        setPendingSongAction(() => action)
+        return
       }
-      return
+      action()
+    },
+    [engine, hasActivePracticeProgress]
+  )
+
+  const handleOpenMidi = useCallback(async () => {
+    const pickAndLoad = async () => {
+      if (window.electronAPI?.openMidiDialog) {
+        const file = await window.electronAPI.openMidiDialog()
+        if (file) {
+          loadMidiBuffer(file.data, file.name)
+        }
+        return
+      }
+      fileInputRef.current?.click()
     }
-    fileInputRef.current?.click()
-  }, [loadMidiBuffer])
+    runWithProgressConfirm(() => {
+      void pickAndLoad()
+    })
+  }, [loadMidiBuffer, runWithProgressConfirm])
 
   const handleFileInputChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -655,8 +739,8 @@ export function App() {
     [loadMidiBuffer]
   )
 
-  const handleSelectSong = useCallback(
-    (songId: string) => {
+  const applySelectSong = useCallback(
+    (songId: string, closeMenu = false) => {
       const found = songs.find((s) => s.id === songId)
       if (!found) return
       setCurrentSong(found)
@@ -664,9 +748,22 @@ export function App() {
       engine.setSong(found)
       setLoop({ start: null, end: null })
       engine.loop = { start: null, end: null }
+      setPracticeResult(null)
       setSnapshot(engine.getSnapshot())
+      if (closeMenu) setMenuOpen(false)
     },
     [engine, songs]
+  )
+
+  const handleSelectSong = useCallback(
+    (songId: string, closeMenu = false) => {
+      if (songId === currentSong.id) {
+        if (closeMenu) setMenuOpen(false)
+        return
+      }
+      runWithProgressConfirm(() => applySelectSong(songId, closeMenu))
+    },
+    [applySelectSong, currentSong.id, runWithProgressConfirm]
   )
 
   const handleChangePracticeMode = useCallback(
@@ -726,7 +823,9 @@ export function App() {
 
       if (e.code === 'Escape') {
         e.preventDefault()
-        if (metronomePopoverOpen) {
+        if (focusMode) {
+          setFocusMode(false)
+        } else if (metronomePopoverOpen) {
           setMetronomePopoverOpen(false)
         } else if (calibrationOpenRef.current) {
           setCalibrationOpen(false)
@@ -738,7 +837,14 @@ export function App() {
 
       if (menuOpen && !calibrationOpenRef.current) return
 
-      if (e.code === 'Space' && !calibrationOpenRef.current) {
+      if (e.code === 'KeyF' && !calibrationOpenRef.current && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setMetronomePopoverOpen(false)
+        setFocusMode((v) => !v)
+        return
+      }
+
+      if (e.code === 'Space' && !calibrationOpenRef.current && engine.practiceMode !== 'freeplay') {
         e.preventDefault()
         engine.togglePlay()
         setSnapshot(engine.getSnapshot())
@@ -803,6 +909,7 @@ export function App() {
     handleIncomingUserNoteOff,
     handleIncomingUserNoteOn,
     handleShiftOctave,
+    focusMode,
     menuOpen,
     metronomePopoverOpen
   ])
@@ -834,7 +941,8 @@ export function App() {
     const file = e.dataTransfer.files?.[0]
     if (!file) return
     const buffer = await file.arrayBuffer()
-    loadMidiBuffer(buffer, file.name)
+    const fileName = file.name
+    runWithProgressConfirm(() => loadMidiBuffer(buffer, fileName))
   }
 
   const songBeatsPerMeasure = currentSong.timeSignature[0] || 4
@@ -845,6 +953,7 @@ export function App() {
   return (
     <div
       className="app-shell"
+      data-theme={themeId}
       onClick={() => {
         if (metronomePopoverOpen) setMetronomePopoverOpen(false)
       }}
@@ -860,52 +969,57 @@ export function App() {
         onChange={handleFileInputChange}
       />
 
-      <TopBar
-        isMac={isMac}
-        songs={songs}
-        currentSongId={currentSong.id}
-        practiceMode={practiceMode}
-        waitMode={waitMode}
-        metronomeEnabled={metronomeEnabled}
-        metronomeActiveBeat={metronomeActiveBeat}
-        metronomeBeatsPerMeasure={displayedMetronomeBeats}
-        showLabels={showLabels}
-        isCalibrated={isCalibrated}
-        soundId={soundId}
-        soundLoadStatus={soundLoadStatus}
-        activeMidiOutCount={activeMidiOutCount}
-        t={t}
-        onOpenMenu={(tab = 'songs') => {
-          setMetronomePopoverOpen(false)
-          setMenuTab(tab)
-          setMenuOpen(true)
-          if (tab === 'output') {
-            audio.preloadActiveSound()
-            void refreshAudioOutputs()
-          }
-        }}
-        onSelectSong={handleSelectSong}
-        onOpenMidi={handleOpenMidi}
-        onChangePracticeMode={handleChangePracticeMode}
-        onToggleWaitMode={() => {
-          const next = !waitMode
-          setWaitMode(next)
-          engine.waitMode = next
-          if (!next) {
-            engine.setPracticeMode(practiceMode)
-          }
-        }}
-        onToggleMetronome={() => {
-          setMetronomeEnabled((v) => !v)
-        }}
-        onToggleMetronomePopover={() => {
-          setMetronomePopoverOpen((v) => !v)
-        }}
-        onToggleLabels={() => setShowLabels((v) => !v)}
-      />
+      {!focusMode && (
+        <TopBar
+          isMac={isMac}
+          songs={songs}
+          currentSongId={currentSong.id}
+          practiceMode={practiceMode}
+          waitMode={waitMode}
+          metronomeEnabled={metronomeEnabled}
+          metronomeActiveBeat={metronomeActiveBeat}
+          metronomeBeatsPerMeasure={displayedMetronomeBeats}
+          isCalibrated={isCalibrated}
+          soundId={soundId}
+          soundLoadStatus={soundLoadStatus}
+          activeMidiOutCount={activeMidiOutCount}
+          uiConfig={uiConfig}
+          t={t}
+          onOpenMenu={(tab = 'songs') => {
+            setMetronomePopoverOpen(false)
+            setMenuTab(tab)
+            setMenuOpen(true)
+            if (tab === 'output') {
+              audio.preloadActiveSound()
+              void refreshAudioOutputs()
+            }
+          }}
+          onSelectSong={handleSelectSong}
+          onOpenMidi={handleOpenMidi}
+          onChangePracticeMode={handleChangePracticeMode}
+          onToggleWaitMode={() => {
+            const next = !waitMode
+            setWaitMode(next)
+            engine.waitMode = next
+            if (!next) {
+              engine.setPracticeMode(practiceMode)
+            }
+          }}
+          onToggleMetronome={() => {
+            setMetronomeEnabled((v) => !v)
+          }}
+          onToggleMetronomePopover={() => {
+            setMetronomePopoverOpen((v) => !v)
+          }}
+          onEnterFocusMode={() => {
+            setMetronomePopoverOpen(false)
+            setFocusMode(true)
+          }}
+        />
+      )}
 
       <MetronomePopover
-        isOpen={metronomePopoverOpen}
+        isOpen={metronomePopoverOpen && !focusMode}
         enabled={metronomeEnabled}
         isSongPlaying={snapshot.isPlaying}
         songBpm={currentSong.bpm}
@@ -930,7 +1044,10 @@ export function App() {
         engine={engine}
         song={currentSong}
         isPlaying={snapshot.isPlaying}
+        isFreePlay={practiceMode === 'freeplay'}
         showLabels={showLabels}
+        showNowPlaying={uiConfig.showNowPlaying}
+        focusMode={focusMode}
         lookAheadSeconds={3.0}
         themeId={themeId}
         keyRange={keyRange}
@@ -939,89 +1056,101 @@ export function App() {
         t={t}
         onSnapshot={setSnapshot}
         onRequestCalibration={() => openCalibrationWizard(null)}
-      />
-
-      <TimelineBar
-        currentTime={snapshot.currentTime}
-        duration={currentSong.duration}
-        isPlaying={snapshot.isPlaying}
-        speed={speed}
-        volume={volume}
-        muted={muted}
-        loop={loop}
-        t={t}
         onTogglePlay={() => {
           engine.togglePlay()
           setSnapshot(engine.getSnapshot())
         }}
-        onRestart={() => {
-          engine.reset()
-          setSnapshot(engine.getSnapshot())
-        }}
-        onSeek={(sec) => {
-          engine.seek(sec)
-          setSnapshot(engine.getSnapshot())
-        }}
-        onChangeSpeed={(nextSpeed) => {
-          setSpeed(nextSpeed)
-          engine.speed = nextSpeed
-        }}
-        onChangeVolume={(nextVol) => {
-          setVolume(nextVol)
-          setMuted(nextVol === 0)
-          audio.setMuted(nextVol === 0)
-          audio.setVolume(nextVol)
-        }}
-        onToggleMute={() => {
-          const next = !muted
-          setMuted(next)
-          audio.setMuted(next)
-        }}
-        onSetLoopA={() => {
-          const start = Math.max(0, engine.currentTime)
-          const next: LoopRange = {
-            start,
-            end: loop.end !== null && loop.end > start ? loop.end : null
-          }
-          setLoop(next)
-          engine.loop = next
-        }}
-        onSetLoopB={() => {
-          const end = Math.max(0.5, engine.currentTime)
-          const next: LoopRange = {
-            start: loop.start !== null && loop.start < end ? loop.start : 0,
-            end
-          }
-          setLoop(next)
-          engine.loop = next
-        }}
-        onClearLoop={() => {
-          const next: LoopRange = { start: null, end: null }
-          setLoop(next)
-          engine.loop = next
-        }}
+        onExitFocusMode={() => setFocusMode(false)}
       />
 
-      <StatusFooter
-        midiDevices={midiInputs}
-        midiSupported={midiSupported}
-        isRefreshingMidi={isRefreshingMidi}
-        midiRefreshNotice={midiRefreshNotice}
-        keyRange={keyRange}
-        isCalibrated={isCalibrated}
-        themeId={themeId}
-        baseOctaveMidi={baseOctaveMidi}
-        practiceMode={practiceMode}
-        hitNotes={snapshot.hitNotes}
-        totalPracticeNotes={snapshot.totalPracticeNotes}
-        bpm={currentSong.bpm}
-        locale={locale}
-        t={t}
-        onChangeLocale={handleChangeLocale}
-        onRefreshMidi={handleRefreshMidi}
-        onOpenCalibration={() => openCalibrationWizard(null)}
-        onShiftOctave={handleShiftOctave}
-      />
+      {!focusMode && practiceMode !== 'freeplay' && (
+        <TimelineBar
+          currentTime={snapshot.currentTime}
+          duration={currentSong.duration}
+          isPlaying={snapshot.isPlaying}
+          speed={speed}
+          volume={volume}
+          muted={muted}
+          loop={loop}
+          uiConfig={uiConfig}
+          t={t}
+          onTogglePlay={() => {
+            engine.togglePlay()
+            setSnapshot(engine.getSnapshot())
+          }}
+          onRestart={() => {
+            engine.reset()
+            setSnapshot(engine.getSnapshot())
+          }}
+          onSeek={(sec) => {
+            engine.seek(sec)
+            setSnapshot(engine.getSnapshot())
+          }}
+          onChangeSpeed={(nextSpeed) => {
+            setSpeed(nextSpeed)
+            engine.speed = nextSpeed
+          }}
+          onChangeVolume={(nextVol) => {
+            setVolume(nextVol)
+            setMuted(nextVol === 0)
+            audio.setMuted(nextVol === 0)
+            audio.setVolume(nextVol)
+          }}
+          onToggleMute={() => {
+            const next = !muted
+            setMuted(next)
+            audio.setMuted(next)
+          }}
+          onSetLoopA={() => {
+            const start = Math.max(0, engine.currentTime)
+            const next: LoopRange = {
+              start,
+              end: loop.end !== null && loop.end > start ? loop.end : null
+            }
+            setLoop(next)
+            engine.loop = next
+          }}
+          onSetLoopB={() => {
+            const end = Math.max(0.5, engine.currentTime)
+            const next: LoopRange = {
+              start: loop.start !== null && loop.start < end ? loop.start : 0,
+              end
+            }
+            setLoop(next)
+            engine.loop = next
+          }}
+          onClearLoop={() => {
+            const next: LoopRange = { start: null, end: null }
+            setLoop(next)
+            engine.loop = next
+          }}
+        />
+      )}
+
+      {!focusMode && uiConfig.showStatusFooter && (
+        <StatusFooter
+          midiDevices={midiInputs}
+          midiSupported={midiSupported}
+          isRefreshingMidi={isRefreshingMidi}
+          midiRefreshNotice={midiRefreshNotice}
+          keyRange={keyRange}
+          isCalibrated={isCalibrated}
+          themeId={themeId}
+          baseOctaveMidi={baseOctaveMidi}
+          practiceMode={practiceMode}
+          hitNotes={snapshot.hitNotes}
+          mistakeNotes={snapshot.mistakeNotes}
+          accuracy={snapshot.accuracy}
+          totalPracticeNotes={snapshot.totalPracticeNotes}
+          bpm={currentSong.bpm}
+          locale={locale}
+          t={t}
+          onChangeLocale={handleChangeLocale}
+          onRefreshMidi={handleRefreshMidi}
+          onOpenCalibration={() => openCalibrationWizard(null)}
+          onShiftOctave={handleShiftOctave}
+        />
+      )}
 
       <MenuModal
         key={menuOpen ? `menu-${menuTab}` : 'menu-closed'}
@@ -1032,6 +1161,8 @@ export function App() {
         songs={songs}
         currentSongId={currentSong.id}
         themeId={themeId}
+        showLabels={showLabels}
+        uiConfig={uiConfig}
         soundId={soundId}
         soundLoadStatus={soundLoadStatus}
         reverbMix={reverbMix}
@@ -1044,6 +1175,7 @@ export function App() {
         isCalibrated={isCalibrated}
         midiInputs={midiInputs}
         midiOutputs={midiOutputs}
+        lastMidiActivity={lastMidiActivity}
         isRefreshingMidi={isRefreshingMidi}
         midiRefreshNotice={midiRefreshNotice}
         updateState={updateState}
@@ -1062,11 +1194,37 @@ export function App() {
         onChangeLocale={handleChangeLocale}
         onClose={() => setMenuOpen(false)}
         onSelectSongAndPlay={(songId) => {
-          handleSelectSong(songId)
-          setMenuOpen(false)
+          handleSelectSong(songId, true)
         }}
         onOpenMidiFile={handleOpenMidi}
         onSelectTheme={setThemeId}
+        onToggleLabels={() => setShowLabels((v) => !v)}
+        onToggleUiElement={(key) =>
+          setUiConfig((prev) => ({ ...prev, [key]: !prev[key] }))
+        }
+        onApplyUiPreset={(preset) => {
+          if (preset === 'clean') {
+            setUiConfig({
+              showPracticeControls: false,
+              showMetronome: false,
+              showSoundButton: false,
+              showLoopControls: false,
+              showSpeedControl: false,
+              showNowPlaying: true,
+              showStatusFooter: false
+            })
+          } else {
+            setUiConfig({
+              showPracticeControls: true,
+              showMetronome: true,
+              showSoundButton: true,
+              showLoopControls: true,
+              showSpeedControl: true,
+              showNowPlaying: true,
+              showStatusFooter: true
+            })
+          }
+        }}
         onSelectSound={(nextSound) => {
           setSoundId(nextSound)
           audio.setSound(nextSound)
@@ -1107,6 +1265,7 @@ export function App() {
         secondMidi={calSecondMidi}
         errorMessage={calError}
         midiDevices={midiInputs}
+        lastMidiActivity={lastMidiActivity}
         isRefreshingMidi={isRefreshingMidi}
         t={t}
         onRefreshMidi={handleRefreshMidi}
@@ -1121,6 +1280,57 @@ export function App() {
           setCalibrationOpen(false)
         }}
       />
+
+      <ResultsModal
+        result={practiceResult}
+        t={t}
+        onPlayAgain={() => {
+          setPracticeResult(null)
+          engine.reset()
+          engine.play()
+          setSnapshot(engine.getSnapshot())
+        }}
+        onChooseSong={() => {
+          setPracticeResult(null)
+          setMenuTab('songs')
+          setMenuOpen(true)
+        }}
+        onClose={() => setPracticeResult(null)}
+      />
+
+      {pendingSongAction && (
+        <div className="modal-backdrop" onClick={() => setPendingSongAction(null)}>
+          <div
+            className="modal-card calibration-card"
+            style={{ width: 'min(440px, 90vw)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div>
+                <h2>{t.confirmSwitchTitle}</h2>
+                <p className="modal-subtitle" style={{ marginTop: 8 }}>
+                  {t.confirmSwitchBody(snapshot.hitNotes, snapshot.mistakeNotes)}
+                </p>
+              </div>
+            </div>
+            <div className="modal-footer-row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+              <button className="btn" onClick={() => setPendingSongAction(null)}>
+                {t.confirmSwitchCancel}
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  const action = pendingSongAction
+                  setPendingSongAction(null)
+                  action()
+                }}
+              >
+                {t.confirmSwitchProceed}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isDraggingFile && (
         <div className="drop-overlay">

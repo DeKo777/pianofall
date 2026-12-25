@@ -1,7 +1,7 @@
 import { Pause, Play, Repeat, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import type { TranslationStrings } from '../core/i18n'
 import { formatTime } from '../core/musicTheory'
-import type { LoopRange } from '../core/types'
+import type { LoopRange, UiVisibilityConfig } from '../core/types'
 
 interface TimelineBarProps {
   currentTime: number
@@ -11,6 +11,7 @@ interface TimelineBarProps {
   volume: number
   muted: boolean
   loop: LoopRange
+  uiConfig: UiVisibilityConfig
   t: TranslationStrings
   onTogglePlay: () => void
   onRestart: () => void
@@ -31,6 +32,7 @@ export function TimelineBar({
   volume,
   muted,
   loop,
+  uiConfig,
   t,
   onTogglePlay,
   onRestart,
@@ -92,42 +94,46 @@ export function TimelineBar({
         <span className="time-label">{formatTime(safeDuration)}</span>
       </div>
 
-      <div className="transport-controls" title={t.loopTitle}>
-        <button
-          className={`btn ${loop.start !== null ? 'btn-active-amber' : ''}`}
-          onClick={onSetLoopA}
-          style={{ padding: '0 8px' }}
-        >
-          <Repeat size={13} />
-          <span>A</span>
-        </button>
-        <button
-          className={`btn ${loop.end !== null ? 'btn-active-rose' : ''}`}
-          onClick={onSetLoopB}
-          style={{ padding: '0 8px' }}
-        >
-          <span>B</span>
-        </button>
-        {hasLoop && (
-          <button className="btn btn-icon" onClick={onClearLoop} title={t.clearLoopTitle}>
-            <X size={14} />
+      {uiConfig.showLoopControls && (
+        <div className="transport-controls" title={t.loopTitle}>
+          <button
+            className={`btn ${loop.start !== null ? 'btn-active-amber' : ''}`}
+            onClick={onSetLoopA}
+            style={{ padding: '0 8px' }}
+          >
+            <Repeat size={13} />
+            <span>A</span>
           </button>
-        )}
-      </div>
+          <button
+            className={`btn ${loop.end !== null ? 'btn-active-rose' : ''}`}
+            onClick={onSetLoopB}
+            style={{ padding: '0 8px' }}
+          >
+            <span>B</span>
+          </button>
+          {hasLoop && (
+            <button className="btn btn-icon" onClick={onClearLoop} title={t.clearLoopTitle}>
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className="speed-control" title={t.tempoTitle}>
-        <span>{t.tempo}</span>
-        <input
-          type="range"
-          className="range-slider"
-          min={25}
-          max={150}
-          step={5}
-          value={Math.round(speed * 100)}
-          onChange={(e) => onChangeSpeed(Number(e.target.value) / 100)}
-        />
-        <span className="speed-badge">{Math.round(speed * 100)}%</span>
-      </div>
+      {uiConfig.showSpeedControl && (
+        <div className="speed-control" title={t.tempoTitle}>
+          <span>{t.tempo}</span>
+          <input
+            type="range"
+            className="range-slider"
+            min={25}
+            max={150}
+            step={5}
+            value={Math.round(speed * 100)}
+            onChange={(e) => onChangeSpeed(Number(e.target.value) / 100)}
+          />
+          <span className="speed-badge">{Math.round(speed * 100)}%</span>
+        </div>
+      )}
 
       <div className="volume-control">
         <button

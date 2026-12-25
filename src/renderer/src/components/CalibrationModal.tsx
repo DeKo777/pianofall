@@ -1,5 +1,6 @@
 import { CheckCircle2, Piano, RefreshCw, RotateCcw, X } from 'lucide-react'
 import type { TranslationStrings } from '../core/i18n'
+import type { MidiActivityEvent } from '../core/midiInput'
 import { getKeyCount, midiToNoteName } from '../core/musicTheory'
 import type { KeyRange, MidiDeviceInfo } from '../core/types'
 
@@ -10,6 +11,7 @@ interface CalibrationModalProps {
   secondMidi: number | null
   errorMessage: string | null
   midiDevices: MidiDeviceInfo[]
+  lastMidiActivity: MidiActivityEvent | null
   isRefreshingMidi: boolean
   t: TranslationStrings
   onRefreshMidi: () => void
@@ -32,6 +34,7 @@ export function CalibrationModal({
   secondMidi,
   errorMessage,
   midiDevices,
+  lastMidiActivity,
   isRefreshingMidi,
   t,
   onRefreshMidi,
@@ -72,6 +75,11 @@ export function CalibrationModal({
             {midiDevices.length > 0 ? (
               <span>
                 {t.calConnected} <strong>{midiDevices.map((d) => d.name).join(', ')}</strong>
+                {lastMidiActivity && lastMidiActivity.type === 'on' && (
+                  <span className="pill-badge midi" style={{ marginLeft: 8 }}>
+                    ♪ {lastMidiActivity.noteName} ({lastMidiActivity.velocity})
+                  </span>
+                )}
               </span>
             ) : (
               <span>{t.calNotFound}</span>

@@ -40,6 +40,10 @@ export interface TranslationStrings {
   rightHand: string
   leftHand: string
   bothHands: string
+  freePlay: string
+  freePlayTitle: string
+  freePlayBanner: string
+  freePlayHint: string
   waitNote: string
   waitNoteTitle: string
   soundOutput: string
@@ -100,6 +104,7 @@ export interface TranslationStrings {
   octaveDownTitle: string
   octaveUpTitle: string
   notesScore: (hit: number, total: number) => string
+  mistakesShort: (mistakes: number) => string
   legendRight: string
   legendLeft: string
 
@@ -198,6 +203,44 @@ export interface TranslationStrings {
   updateError: (msg: string) => string
   openGithubRepo: string
 
+  // UI Declutter & Focus Mode
+  focusModeTitle: string
+  exitFocusMode: string
+  uiVisibilityTitle: string
+  uiVisibilityHint: string
+  uiPresetClean: string
+  uiPresetFull: string
+  togglePracticeControls: string
+  toggleMetronomeBar: string
+  toggleSoundBar: string
+  toggleLoopControls: string
+  toggleSpeedControl: string
+  toggleNowPlaying: string
+  toggleStatusFooter: string
+  shortcutFocus: string
+
+  // Results modal
+  resultsTitle: string
+  resultsSubtitleS: string
+  resultsSubtitleA: string
+  resultsSubtitleB: string
+  resultsSubtitleC: string
+  resultsSubtitleD: string
+  resultsAccuracy: string
+  resultsHits: string
+  resultsMistakes: string
+  resultsMissed: string
+  resultsBestStreak: string
+  resultsPlayAgain: string
+  resultsChooseSong: string
+  resultsClose: string
+
+  // Confirm switch song during practice
+  confirmSwitchTitle: string
+  confirmSwitchBody: (hits: number, mistakes: number) => string
+  confirmSwitchCancel: string
+  confirmSwitchProceed: string
+
   // Calibration modal
   calTitle: string
   calSubtitle: string
@@ -244,6 +287,10 @@ const EN: TranslationStrings = {
   rightHand: 'Right',
   leftHand: 'Left',
   bothHands: 'Both',
+  freePlay: 'Free Play',
+  freePlayTitle: 'Free Play mode — pressed keys rise upward like Synthesia',
+  freePlayBanner: 'Free Play',
+  freePlayHint: 'Play freely on your MIDI piano, computer keyboard, or mouse',
   waitNote: 'Wait Note',
   waitNoteTitle: 'Wait for the right note before advancing (Wait Mode)',
   soundOutput: 'Sound / Output',
@@ -299,7 +346,8 @@ const EN: TranslationStrings = {
   keyCalibrationTitle: 'Calibrate lowest and highest piano keys',
   octaveDownTitle: 'Octave down ([)',
   octaveUpTitle: 'Octave up (])',
-  notesScore: (hit, total) => `Notes: ${hit} / ${total}`,
+  notesScore: (hit, total) => `Hits: ${hit}/${total}`,
+  mistakesShort: (m) => `Err: ${m}`,
   legendRight: 'Right',
   legendLeft: 'Left',
 
@@ -333,7 +381,7 @@ const EN: TranslationStrings = {
   presetPianoSpeakers: (n) => `Send song to piano (${n ?? 'no MIDI'})`,
   presetHybrid: 'Both outputs together',
   noMidi: 'no MIDI',
-  internalPianoName: 'PianoFall Built-in Grand',
+  internalPianoName: 'Chelsea Built-in Grand',
   internalPianoSub: 'Internal sampled piano engine + concert hall reverb',
   externalMidiSub: 'External MIDI piano, synth, or virtual port (IAC / DAW)',
   roleOff: 'Off',
@@ -398,9 +446,45 @@ const EN: TranslationStrings = {
   updateError: (m) => `Update check failed: ${m}`,
   openGithubRepo: 'GitHub Repository',
 
+  focusModeTitle: 'Focus Mode — hide all toolbars (F)',
+  exitFocusMode: 'Show panels',
+  uiVisibilityTitle: 'Visible Interface Elements',
+  uiVisibilityHint: 'Hide controls you do not need right now to keep the screen clean.',
+  uiPresetClean: 'Minimal',
+  uiPresetFull: 'Show all',
+  togglePracticeControls: 'Hand selector & Wait Note on top bar',
+  toggleMetronomeBar: 'Metronome button on top bar',
+  toggleSoundBar: 'Sound / Output button on top bar',
+  toggleLoopControls: 'A–B loop buttons on transport bar',
+  toggleSpeedControl: 'Speed slider on transport bar',
+  toggleNowPlaying: '"Now playing..." badge on stage',
+  toggleStatusFooter: 'Bottom status bar (MIDI, keys, language)',
+  shortcutFocus: 'Toggle Focus Mode (hide panels)',
+
+  resultsTitle: 'Performance Summary',
+  resultsSubtitleS: 'Flawless performance! Pure musical magic.',
+  resultsSubtitleA: 'Wonderful playing! Just a few tiny slips.',
+  resultsSubtitleB: 'Great progress! Try slowing the tempo slightly to polish tricky bars.',
+  resultsSubtitleC: 'Good practice run! Keep going — you are getting closer.',
+  resultsSubtitleD: 'Warm-up complete! Try Wait Mode or 75% speed for this piece.',
+  resultsAccuracy: 'Accuracy',
+  resultsHits: 'Correct notes',
+  resultsMistakes: 'Wrong keys',
+  resultsMissed: 'Missed notes',
+  resultsBestStreak: 'Best streak',
+  resultsPlayAgain: 'Play again',
+  resultsChooseSong: 'Choose song',
+  resultsClose: 'Close',
+
+  confirmSwitchTitle: 'Switch song?',
+  confirmSwitchBody: (hits, mistakes) =>
+    `You have already started practicing (correct: ${hits}, mistakes: ${mistakes}). Switching songs will reset your current progress. Continue?`,
+  confirmSwitchCancel: 'Keep practicing',
+  confirmSwitchProceed: 'Switch & reset',
+
   calTitle: 'Piano Range Calibration',
   calSubtitle:
-    'Press the lowest and highest key on your piano so PianoFall adapts to your exact key count and unlocks self-play.',
+    'Press the lowest and highest key on your piano so Chelsea adapts to your exact key count and unlocks self-play.',
   calConnected: 'Connected:',
   calNotFound:
     'No MIDI piano detected — connect it and click "Refresh MIDI" (or use your computer keyboard)',
@@ -428,11 +512,15 @@ const EN: TranslationStrings = {
   toastReadError: (f) => `Failed to parse MIDI file "${f}".`,
   toastFoundDevices: (n) => `Found: ${n}`,
   toastNoDevices: 'No MIDI devices found',
-  toastRoutingMac: 'Output: PianoFall built-in grand piano only',
+  toastRoutingMac: 'Output: Chelsea built-in grand piano only',
   toastRoutingPiano: (n) => `Song output routed to ${n} (no double sound)`,
   toastRoutingHybrid: (n) => `Output: Built-in grand + ${n}`,
 
   themes: {
+    april_lie: {
+      name: 'Your Lie in April',
+      description: 'Spring sakura petals, clear April sky, and warm sunlight'
+    },
     neon: {
       name: 'Night Studio',
       description: 'Deep dark stage with crisp cyan and emerald notes'
@@ -497,6 +585,10 @@ const RU: TranslationStrings = {
   rightHand: 'Правая',
   leftHand: 'Левая',
   bothHands: 'Обе',
+  freePlay: 'Свободно',
+  freePlayTitle: 'Режим свободной игры — нажатые ноты улетают вверх как в Synthesia',
+  freePlayBanner: 'Свободная игра',
+  freePlayHint: 'Играйте свободно на MIDI-пианино, клавиатуре Mac или мышкой',
   waitNote: 'Ждать ноту',
   waitNoteTitle: 'Ждать нажатия правильной ноты (Wait Mode)',
   soundOutput: 'Звук / Вывод',
@@ -552,7 +644,8 @@ const RU: TranslationStrings = {
   keyCalibrationTitle: 'Калибровка первой и последней клавиши пианино',
   octaveDownTitle: 'Октава ниже ([)',
   octaveUpTitle: 'Октава выше (])',
-  notesScore: (hit, total) => `Ноты: ${hit} / ${total}`,
+  notesScore: (hit, total) => `Верно: ${hit}/${total}`,
+  mistakesShort: (m) => `Ошибок: ${m}`,
   legendRight: 'Правая',
   legendLeft: 'Левая',
 
@@ -586,7 +679,7 @@ const RU: TranslationStrings = {
   presetPianoSpeakers: (n) => `Вывод песни на пианино (${n ?? 'нет MIDI'})`,
   presetHybrid: 'Оба выхода одновременно',
   noMidi: 'нет MIDI',
-  internalPianoName: 'Встроенный рояль PianoFall',
+  internalPianoName: 'Встроенный рояль Chelsea',
   internalPianoSub: 'Аудиодвижок приложения (живые сэмплы роялей + реверберация зала)',
   externalMidiSub: 'Внешнее MIDI-пианино, синтезатор или виртуальный порт (IAC / DAW)',
   roleOff: 'Выкл',
@@ -652,6 +745,42 @@ const RU: TranslationStrings = {
   updateError: (m) => `Не удалось проверить обновления: ${m}`,
   openGithubRepo: 'Репозиторий на GitHub',
 
+  focusModeTitle: 'Режим фокуса — скрыть все панели (F)',
+  exitFocusMode: 'Показать панели',
+  uiVisibilityTitle: 'Видимые элементы интерфейса',
+  uiVisibilityHint: 'Скройте лишние кнопки и панели, чтобы оставить на экране только музыку.',
+  uiPresetClean: 'Минимализм',
+  uiPresetFull: 'Показать всё',
+  togglePracticeControls: 'Выбор рук и «Ждать ноту» в верхней панели',
+  toggleMetronomeBar: 'Кнопка метронома в верхней панели',
+  toggleSoundBar: 'Кнопка «Звук / Вывод» в верхней панели',
+  toggleLoopControls: 'Кнопки лупа A–B в нижней панели',
+  toggleSpeedControl: 'Ползунок темпа в нижней панели',
+  toggleNowPlaying: 'Плашка «Сейчас играет…» на сцене',
+  toggleStatusFooter: 'Нижняя строка статуса (MIDI, октавы, язык)',
+  shortcutFocus: 'Режим фокуса (скрыть/показать панели)',
+
+  resultsTitle: 'Результаты игры',
+  resultsSubtitleS: 'Безупречное исполнение! Настоящая магия музыки.',
+  resultsSubtitleA: 'Отличная игра! Совсем чуть-чуть до идеала.',
+  resultsSubtitleB: 'Хороший результат! Попробуйте пройти сложные такты чуть медленнее.',
+  resultsSubtitleC: 'Неплохая тренировка! С каждым разом получается всё увереннее.',
+  resultsSubtitleD: 'Отличная разминка! Попробуйте «Ждать ноту» или темп 75%.',
+  resultsAccuracy: 'Точность',
+  resultsHits: 'Верных нажатий',
+  resultsMistakes: 'Ошибок',
+  resultsMissed: 'Пропущено',
+  resultsBestStreak: 'Лучшая серия',
+  resultsPlayAgain: 'Сыграть ещё раз',
+  resultsChooseSong: 'Выбрать песню',
+  resultsClose: 'Закрыть',
+
+  confirmSwitchTitle: 'Сменить композицию?',
+  confirmSwitchBody: (hits, mistakes) =>
+    `Вы уже начали тренировку (верно: ${hits}, ошибок: ${mistakes}). При смене композиции текущий прогресс будет сброшен. Продолжить?`,
+  confirmSwitchCancel: 'Остаться',
+  confirmSwitchProceed: 'Сменить и сбросить',
+
   calTitle: 'Калибровка диапазона пианино',
   calSubtitle:
     'Нажмите самую первую и самую последнюю клавишу, чтобы программа подстроилась под ваше пианино и разблокировала самостоятельную игру',
@@ -682,11 +811,15 @@ const RU: TranslationStrings = {
   toastReadError: (f) => `Не удалось прочитать MIDI-файл "${f}".`,
   toastFoundDevices: (n) => `Найдено: ${n}`,
   toastNoDevices: 'MIDI-устройства не найдены',
-  toastRoutingMac: 'Вывод: только встроенный рояль PianoFall',
+  toastRoutingMac: 'Вывод: только встроенный рояль Chelsea',
   toastRoutingPiano: (n) => `Вывод песни отправляется на ${n} (без двойного звука)`,
   toastRoutingHybrid: (n) => `Вывод: встроенный рояль + ${n}`,
 
   themes: {
+    april_lie: {
+      name: 'Твоя апрельская ложь',
+      description: 'Лепестки сакуры, чистое апрельское небо и тёплый весенний свет'
+    },
     neon: {
       name: 'Ночная студия',
       description: 'Глубокий тёмный фон с голубыми и изумрудными нотами'
@@ -751,6 +884,10 @@ const TT: TranslationStrings = {
   rightHand: 'Уң кул',
   leftHand: 'Сул кул',
   bothHands: 'Ике кул',
+  freePlay: 'Ирекле',
+  freePlayTitle: 'Ирекле уен режимы — басылган ноталар Synthesia кебек өскә оча',
+  freePlayBanner: 'Ирекле уен',
+  freePlayHint: 'MIDI-пианинода, Mac клавиатурасында яки тычкан белән ирекле уйнагыз',
   waitNote: 'Нотаны көтү',
   waitNoteTitle: 'Дөрес нотага басканчы көтеп тору (Wait Mode)',
   soundOutput: 'Тавыш / Чыгару',
@@ -806,7 +943,8 @@ const TT: TranslationStrings = {
   keyCalibrationTitle: 'Беренче һәм соңгы клавишаны калибрлау',
   octaveDownTitle: 'Октава түбән ([)',
   octaveUpTitle: 'Октава югары (])',
-  notesScore: (hit, total) => `Ноталар: ${hit} / ${total}`,
+  notesScore: (hit, total) => `Дөрес: ${hit}/${total}`,
+  mistakesShort: (m) => `Хата: ${m}`,
   legendRight: 'Уң кул',
   legendLeft: 'Сул кул',
 
@@ -840,7 +978,7 @@ const TT: TranslationStrings = {
   presetPianoSpeakers: (n) => `Көйне пианинога чыгару (${n ?? 'MIDI юк'})`,
   presetHybrid: 'Ике чыгару бергә',
   noMidi: 'MIDI юк',
-  internalPianoName: 'PianoFall эчке рояле',
+  internalPianoName: 'Chelsea эчке рояле',
   internalPianoSub: 'Кушымтаның аудио-движогы (тере рояль сэмпллары + зал реверберациясе)',
   externalMidiSub: 'Тышкы MIDI-пианино, синтезатор яки виртуаль порт (IAC / DAW)',
   roleOff: 'Сүнгән',
@@ -905,6 +1043,42 @@ const TT: TranslationStrings = {
   updateError: (m) => `Тикшерү хатасы: ${m}`,
   openGithubRepo: 'GitHub репозиторие',
 
+  focusModeTitle: 'Фокус режимы — панельләрне яшерү (F)',
+  exitFocusMode: 'Панельләрне күрсәтү',
+  uiVisibilityTitle: 'Интерфейс элементлары',
+  uiVisibilityHint: 'Экран чиста булсын өчен кирәкмәгән төймәләрне яшереп куя аласыз.',
+  uiPresetClean: 'Минимализм',
+  uiPresetFull: 'Барысын күрсәтү',
+  togglePracticeControls: 'Өстә куллар сайлау һәм «Нотаны көтү»',
+  toggleMetronomeBar: 'Өстә метроном төймәсе',
+  toggleSoundBar: 'Өстә «Тавыш / Чыгару» төймәсе',
+  toggleLoopControls: 'Аста A–B кабатлау төймәләре',
+  toggleSpeedControl: 'Аста тизлек сызыгы',
+  toggleNowPlaying: 'Сәхнәдә «Хәзер уйный…» язуы',
+  toggleStatusFooter: 'Аскы статус юлы (MIDI, октава, тел)',
+  shortcutFocus: 'Фокус режимы (панельләрне яшерү/күрсәтү)',
+
+  resultsTitle: 'Уен нәтиҗәләре',
+  resultsSubtitleS: 'Искиткеч башкару! Чын музыка тылсымы.',
+  resultsSubtitleA: 'Бик яхшы уйнадыгыз! Камиллеккә бераз гына калды.',
+  resultsSubtitleB: 'Яхшы нәтиҗә! Авыр урыннарны акрынрак тизлектә кабатлап карагыз.',
+  resultsSubtitleC: 'Яхшы күнегү! Һәр кабатлау саен ышанычлырак килеп чыга.',
+  resultsSubtitleD: 'Яхшы башлангыч! «Нотаны көтү» яки 75% тизлекне кулланып карагыз.',
+  resultsAccuracy: 'Төгәллек',
+  resultsHits: 'Дөрес басулар',
+  resultsMistakes: 'Хаталар',
+  resultsMissed: 'Калдырылган',
+  resultsBestStreak: 'Иң озын серия',
+  resultsPlayAgain: 'Яңадан уйнау',
+  resultsChooseSong: 'Көй сайлау',
+  resultsClose: 'Ябу',
+
+  confirmSwitchTitle: 'Көйне алыштырыргамы?',
+  confirmSwitchBody: (hits, mistakes) =>
+    `Сез инде күнегүне башладыгыз (дөрес: ${hits}, хата: ${mistakes}). Көйне алыштырганда агымдагы нәтиҗә югалачак. Дәвам итәргәме?`,
+  confirmSwitchCancel: 'Калырга',
+  confirmSwitchProceed: 'Алыштырырга',
+
   calTitle: 'Пианино диапазонын калибрлау',
   calSubtitle:
     'Кушымта сезнең пианинога туры килсен һәм үзегез уйнау ачылсын өчен иң беренче һәм иң соңгы клавишага басыгыз',
@@ -935,11 +1109,15 @@ const TT: TranslationStrings = {
   toastReadError: (f) => `"${f}" MIDI файлын укып булмады.`,
   toastFoundDevices: (n) => `Табылды: ${n}`,
   toastNoDevices: 'MIDI җайланмалар табылмады',
-  toastRoutingMac: 'Чыгару: PianoFall эчке рояле генә',
+  toastRoutingMac: 'Чыгару: Chelsea эчке рояле генә',
   toastRoutingPiano: (n) => `Көй тавышы ${n} пианиносына җибәрелә`,
   toastRoutingHybrid: (n) => `Чыгару: эчке рояль + ${n}`,
 
   themes: {
+    april_lie: {
+      name: 'Апрель сакурасы',
+      description: 'Язгы сакура таҗлары, аяз апрель күге һәм җылы кояш нуры'
+    },
     neon: {
       name: 'Төнге студия',
       description: 'Караңгы сәхнә, зәңгәрсу һәм зөбәрҗәт ноталар'
